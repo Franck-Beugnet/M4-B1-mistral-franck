@@ -14,11 +14,22 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-# TODO — Sélectionne tes features (exclure les fuites !)
+# Features numériques sans fuite (compatibles avec StandardScaler/Ridge).
 FEATURES: list[str] = [
-    # ex. "season", "year", "month", "hour", ...
+    "year",
+    "month",
+    "hour",
+    "is_holiday",
+    "weekday",
+    "is_working_day",
+    "weather",
+    "temperature_norm",
+    "temperature_feels_norm",
+    "humidity_norm",
+    "windspeed_norm",
 ]
 TARGET: str = "total_rentals"
+LEAKY_FEATURES: set[str] = {"casual_riders", "registered_riders", TARGET, "cnt"}
 
 
 def load_dataset(path: Path) -> tuple[pd.DataFrame, pd.Series]:
@@ -31,6 +42,13 @@ def load_dataset(path: Path) -> tuple[pd.DataFrame, pd.Series]:
         (X, y) avec X = features sélectionnées, y = total_rentals.
     """
     df = pd.read_csv(path)
+    leaky_in_features = sorted(LEAKY_FEATURES.intersection(FEATURES))
+    if leaky_in_features:
+        raise ValueError(
+            "Fuite de cible détectée dans FEATURES: "
+            f"{leaky_in_features}. Supprime ces colonnes des features."
+        )
+
     missing = [c for c in FEATURES + [TARGET] if c not in df.columns]
     if missing:
         raise KeyError(f"Colonnes attendues absentes : {missing}")
